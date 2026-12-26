@@ -27,6 +27,9 @@
   * `hLink`
   * `hStrictTransportSecurity`
 * Add `hAcceptQuery` response field name from [RFC 10008](https://www.rfc-editor.org/rfc/rfc10008.html).
+* Fix `extractPath` for `http://` and `https://` URLs with a query or a fragment
+  but no path. A `/` in the query or fragment is no longer taken for the start
+  of the path, so `https://example.com?path=/a` gives `/?path=/a` instead of `/a`.
 
 ## 0.12.6 [2026-08-13]
 
