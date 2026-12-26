@@ -128,6 +128,28 @@ spec = do
                     it "returns /" $
                         extractPath "https://example.com" `shouldBe` "/"
 
+            context "when the URL has a query but no path" $ do
+                it "returns / followed by the query" $ do
+                    extractPath "http://example.com?a=b" `shouldBe` "/?a=b"
+                    extractPath "https://example.com?a=b" `shouldBe` "/?a=b"
+
+                it "does not mistake a / in the query for the start of the path" $ do
+                    extractPath "http://example.com?path=/some/path"
+                        `shouldBe` "/?path=/some/path"
+                    extractPath "https://some.example.com?path=/some/path"
+                        `shouldBe` "/?path=/some/path"
+
+            context "when the URL has a path and a query" $
+                it "does not change the path or the query" $ do
+                    extractPath "http://example.com/foo?path=/some/path"
+                        `shouldBe` "/foo?path=/some/path"
+                    extractPath "https://example.com/?a=b" `shouldBe` "/?a=b"
+
+            context "when the URL has a fragment but no path" $
+                it "does not mistake a / in the fragment for the start of the path" $ do
+                    extractPath "http://example.com#a/b" `shouldBe` "/#a/b"
+                    extractPath "https://example.com?a=b#c/d" `shouldBe` "/?a=b#c/d"
+
             context "when used without protocol" $ do
                 it "returns unchanged" $
                     extractPath "www.example.com/foo" `shouldBe` "www.example.com/foo"

@@ -469,6 +469,9 @@ decodePathSegment = decodeUtf8With lenientDecode . urlDecode False
 -- >>> extractPath "http://example.com"
 -- "/"
 --
+-- >>> extractPath "https://example.com?path=/some/path"
+-- "/?path=/some/path"
+--
 -- >>> extractPath ""
 -- "/"
 --
@@ -481,15 +484,23 @@ extractPath = ensureNonEmpty . extract
   where
     extract path =
         case prefix of
-            "http://" -> fromSlash rest
+            "http://" -> fromAuthority rest
             "https:/"
                 -- we need one more _slash for it to be a correct protocol prefix
                 | Just (0x2F, more) <- B.uncons rest ->
-                    fromSlash more
+                    fromAuthority more
             _ -> path
       where
         (prefix, rest) = B.splitAt 7 path
-    fromSlash = B.dropWhile (/= _slash)
+    -- The authority ends at the first @\/@, @?@ or @#@. When it is a @?@ or
+    -- a @#@, the path is empty and the root path @\/@ goes in front of it.
+    fromAuthority authorityAndRest =
+        case B.uncons afterAuthority of
+            Just (c, _) | c /= _slash -> B.cons _slash afterAuthority
+            _ -> afterAuthority
+      where
+        afterAuthority =
+            B.dropWhile (`notElem` [_slash, _question, _hash]) authorityAndRest
     ensureNonEmpty "" = "/"
     ensureNonEmpty p = p
 
@@ -572,9 +583,10 @@ renderQueryBuilderPartialEscape qmark' (p : ps) =
     encode (QE v) = urlEncodeBuilder True v
     encode (QN v) = B.byteString v
 
-_percent, _ampersand, _slash, _equal, _question :: Word8
+_percent, _ampersand, _slash, _equal, _question, _hash :: Word8
 _percent = 0x25
 _ampersand = 0x26
 _slash = 0x2F
 _equal = 0x3D
 _question = 0x3F
+_hash = 0x23
